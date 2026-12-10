@@ -1,296 +1,351 @@
-# Class Activity 4: Transforming Data into Insights
+# Assignment 4: Analytics and Cloud Deployment
 
-## Project Overview
+**Course:** DBAD-4000-BSA – Advanced Database  
+**Institution:** Southern Alberta Institute of Technology (SAIT)  
+**Semester:** Fall 2026  
+**Group:** 4  
+**Project:** DriveEase
 
-This project focuses on transforming retail data into meaningful insights through the design of a PostgreSQL data warehouse and the creation of interactive visualizations using Tableau.
+## 1. Project Overview
 
-The data warehouse follows a **star schema** to organize retail sales and inventory information. This structure allows data to be analyzed across multiple dimensions, including customers, products, stores, suppliers, and dates.
+This project extends the DriveEase vehicle rental database developed in previous project phases. The goal of Assignment 4 is to use the existing rental data to support business analysis, create visualizations, configure cloud database deployment, and demonstrate database recovery through a backup and restore process.
 
-The project demonstrates how structured data can be used to support retail analytics, inventory monitoring, and business decision-making.
+The project uses PostgreSQL for database management, Python for data extraction and quality analysis, Tableau for visualizations, and NeonDB as the cloud database platform.
 
-## Technologies Used
+The project focuses on analyzing vehicle rental revenue, customer activity, and transaction patterns while demonstrating database backup, recovery, and cloud deployment practices.
 
-| Technology | Version | Purpose |
+## 2. Technologies and Tools
+
+| Technology | Version / Details | Purpose |
 |---|---|---|
-| PostgreSQL | 18 | Database management and data warehouse implementation |
-| Python | 3.x | ETL and data integration |
-| Pandas | Not specified | Data processing and transformation |
-| SQLAlchemy | Not specified | Database connectivity |
-| Psycopg2 | Not specified | PostgreSQL database connection |
-| Tableau | Desktop / Public | Data visualization and dashboard development |
-| NeonDB | Cloud platform | Proposed cloud-hosted PostgreSQL deployment |
-| GitHub | Web platform | Project version control and collaboration |
+| PostgreSQL | 18 | Relational database management |
+| Python | 3.x | ETL and data quality processing |
+| Pandas | Version to verify | Data extraction and analysis |
+| NumPy | Version to verify | Data validation and numerical processing |
+| SQLAlchemy | Version to verify | Database connectivity |
+| Psycopg2 | Version to verify | PostgreSQL connectivity |
+| pgvector | Used in project | Vector data support |
+| python-dotenv | Used in project | Environment variable configuration |
+| Tableau | Desktop workbook | Analytics dashboards |
+| NeonDB | Cloud PostgreSQL | Cloud database deployment |
+| pgAdmin | Used for backup and restore | Database administration |
+| GitHub | Repository hosting | Version control and project files |
 
-## Environment Setup and Configuration
+Exact software and package versions should be confirmed on the machine used to run the project.
+
+## 3. Repository Structure
+
+The project files are organized as follows:
+
+```text
+advanceddb_project/
+│
+├── Phase4_Analytics_Cloud/
+│   │
+│   ├── Source_Data/
+│   │   ├── customer.csv
+│   │   ├── vehicle.csv
+│   │   ├── rental.csv
+│   │   ├── reservation.csv
+│   │   ├── payment.csv
+│   │   ├── location.csv
+│   │   ├── empolyee.csv
+│   │   ├── insurance.csv
+│   │   ├── maintaince.csv
+│   │   ├── searches.csv
+│   │   ├── vehicle_vectors.csv
+│   │   └── Other vehicle datasets
+│   │
+│   ├── ETL/
+│   │   └── ETLprocess.py
+│   │
+│   ├── Analytics_Dashboard/
+│   │   ├── tableau_visualization.twb
+│   │   ├── Compare vehicle revenue by age.png
+│   │   ├── Number of transaction by location by day.png
+│   │   └── Total Revenue by Trip Lenght.png
+│   │
+│   └── Cloud_Deployment/
+│       ├── count_rows.sql
+│       ├── break_table.sql
+│       ├── Backup/
+│       └── Evidence/
+│
+├── Previous_Phases/
+│   ├── Phase2/
+│   └── Phase3/
+│
+└── README.md
+```
+
+## 4. Environment Setup and Configuration
 
 ### Prerequisites
 
-Install the following software:
+The following software and tools are required:
 
 - PostgreSQL 18
 - Python 3
-- pgAdmin 4 (recommended for database management)
-- Tableau Desktop or Tableau Public
+- pgAdmin
+- Tableau Desktop
+- Access to the NeonDB cloud database
 
-### Install Python Dependencies
+### Python Dependencies
 
-Install the required Python packages using:
+Install the Python packages required by the ETL script:
 
 ```bash
-pip install pandas sqlalchemy psycopg2-binary
+pip install pandas numpy psycopg2-binary sqlalchemy pgvector python-dotenv
 ```
 
-### Rebuilding the Warehouse
+### Database Setup
 
-1. Open PostgreSQL or pgAdmin.
-2. Create a new PostgreSQL database named `retail_warehouse`.
-3. Connect to the newly created database.
-4. Open and execute the SQL script:
+The previous project phases contain the SQL scripts used to construct and extend the DriveEase database.
+
+The relevant scripts are located in:
 
 ```text
-sql/retail_warehouse_schema.sql
+Previous_Phases/Phase2/
+Previous_Phases/Phase3/
 ```
 
-5. The script creates the `retail_dw` schema, including its dimension tables, fact tables, primary keys, foreign keys, and indexes.
+These scripts include the initial database construction, vehicle inheritance, JSONB implementation, vehicle description vectors, and vehicle search functionality.
 
-**Important:** The SQL script contains DROP TABLE statements to recreate the warehouse. Running it again will remove existing warehouse tables and their data. Back up existing data before rebuilding.
+To rebuild the original database:
+
+1. Create a PostgreSQL database for DriveEase.
+2. Open the SQL scripts from the previous project phases.
+3. Execute them in the appropriate project order.
+4. Verify that the required tables and extensions are available before running the ETL process.
 
 ### Database Credentials
 
-The ETL script uses the `DATABASE_URL` environment variable to connect to PostgreSQL.
+The ETL script uses environment variables to configure its PostgreSQL connection.
 
-Database credentials should be supplied through environment variables rather than hardcoded into Python scripts.
+The following variables are required:
 
-For Windows PowerShell, configure the connection using:
-
-```powershell
-$env:DATABASE_URL="postgresql+psycopg2://USERNAME:PASSWORD@HOST:5432/DATABASE"
+```text
+PG_USER
+PG_PASSWORD
+PG_DATABASE
 ```
 
-Replace the example values with the appropriate database credentials and connection details.
+The following variables are optional and have defaults:
 
-**Credential security requirements:**
+```text
+PG_HOST=localhost
+PG_PORT=5432
+PG_SCHEMA=public
+```
 
-- Never commit passwords or database connection strings to GitHub.
-- Do not upload `.env` files containing credentials.
-- Use environment variables to supply database credentials.
-- Use SSL/TLS encryption when connecting to cloud databases.
+These values can be supplied through a `.env` file or environment variables.
+
+Example `.env` configuration:
+
+```text
+PG_USER=your_username
+PG_PASSWORD=your_password
+PG_HOST=your_host
+PG_PORT=5432
+PG_DATABASE=your_database
+PG_SCHEMA=public
+```
+
+**Security requirements:**
+
+- Never commit `.env` files to GitHub.
+- Never publish database passwords or connection strings.
+- Use environment variables to supply credentials.
+- Use secure database connections when accessing the cloud database.
 
 ### Running the ETL Process
 
-After creating the database schema and configuring the database connection, execute:
+From the project directory, run:
 
 ```bash
-python etl/load_retail_data.py
+python Phase4_Analytics_Cloud/ETL/ETLprocess.py
 ```
 
-The script reads the CSV files from the `data/` directory, transforms the source records, and loads the resulting data into the PostgreSQL warehouse.
+The script connects to the configured PostgreSQL database, extracts records from the available operational tables, performs data profiling and validation, and exports CSV files and data-quality reports.
 
-The ETL process should be executed against a freshly initialized warehouse to avoid duplicate records.
+The output is saved in an `output/` directory containing:
 
-## Data Warehouse Architecture
+- Extracted table data under `output/data/`.
+- Data quality issues under `output/reports/data_quality_issues.csv`.
+- Table summaries under `output/reports/table_summary.csv`.
 
-The warehouse uses a star schema consisting of two fact tables and five dimension tables.
+## 5. ETL Process and Data Quality
 
-### Fact Tables
-
-| Table | Description |
-|---|---|
-| `fact_sales` | Stores retail transaction information, including quantities, prices, discounts, sales totals, costs, and profit. |
-| `fact_inventory_snapshot` | Stores inventory information for each product and store at a given date, including stock levels, restocking quantities, and inventory value. |
-
-### Dimension Tables
-
-| Table | Description |
-|---|---|
-| `dim_date` | Contains date-related attributes such as day, month, quarter, and year. |
-| `dim_store` | Contains store information, including location, city, province, and region. |
-| `dim_customer` | Contains customer information, including age groups, loyalty tiers, and customer segments. |
-| `dim_product` | Contains product information, including category, brand, cost, and supplier association. |
-| `dim_supplier` | Contains supplier information and regional details. |
-
-The fact tables reference the dimension tables through foreign keys, allowing analytical queries to combine sales and inventory information across different business dimensions.
-
-The complete warehouse schema is available in:
-
-```text
-sql/retail_warehouse_schema.sql
-```
-
-## ETL Process and Data Transformations
-
-The ETL process is implemented in Python using Pandas and SQLAlchemy.
-
-The process consists of three main stages:
+The ETL process is implemented in Python using Pandas, SQLAlchemy, and PostgreSQL connectivity.
 
 ### Extract
 
-The ETL script reads six CSV datasets containing:
+The script extracts records from the available DriveEase database tables, including:
 
-- Customer information
-- Product information
-- Supplier information
-- Store information
-- Sales transactions
-- Inventory records
+- Location
+- Customer
+- Employee
+- Vehicle
+- Reservation
+- Rental
+- Payment
+- Maintenance
+- Searches
+- Vehicle vectors
+- Vehicle categories
+- Vehicle feature catalog
+- Insurance
 
-### Transform
+Tables that are not present in the connected database are skipped.
 
-The transformation process includes:
+### Transform and Validate
 
-- Combining sales and inventory dates to generate the date dimension.
-- Generating date keys using the YYYYMMDD format.
-- Deriving day of the week, month, quarter, and year.
-- Mapping source identifiers to warehouse dimension keys.
-- Joining sales and inventory records with their corresponding dimension tables.
-- Preparing the transformed records for insertion into the warehouse.
+The script performs data profiling and validation checks, including:
 
-### Load
+- Identifying duplicate records.
+- Detecting duplicate primary keys.
+- Identifying unexpected NULL values in non-nullable columns.
+- Detecting empty or whitespace-only text values.
+- Validating customer email formats.
+- Checking vehicle manufacturing years and daily rental rates.
+- Checking vehicle status values against the expected categories.
+- Validating vehicle specification JSON.
+- Checking reservation and rental date consistency.
+- Checking odometer readings.
+- Validating payment amounts and maintenance costs.
+- Checking insurance date ranges.
+- Validating vector embeddings for their expected dimensions and numerical values.
 
-The transformed data is loaded into the PostgreSQL warehouse.
+Potential issues are recorded in a CSV report for review.
 
-Dimension tables are populated before the fact tables to ensure that the required foreign key references exist.
+### Load and Output
 
-The ETL implementation is available in:
+The script exports the extracted data into CSV files and generates data-quality reports.
 
-```text
-etl/load_retail_data.py
-```
+**Important:** The current `ETLprocess.py` script performs extraction, profiling, validation, and CSV export. It does not itself create a separate dimensional warehouse or load transformed records into fact and dimension tables.
 
-## Source Datasets
+## 6. Analytics Dashboard
 
-The project uses six CSV datasets containing simulated retail business information.
+Tableau is used to visualize information from the DriveEase database and support business analysis.
 
-| Dataset | Records | Description |
-|---|---:|---|
-| Customers | 150 | Customer profiles, demographics, loyalty tiers, and segments |
-| Products | 8 | Product categories, brands, costs, and supplier references |
-| Suppliers | 3 | Supplier identification and regional information |
-| Stores | 5 | Store names, locations, cities, provinces, and regions |
-| Sales | 1,800 | Retail transaction information |
-| Inventory | 520 | Inventory snapshots, stock quantities, reorder levels, and restocking information |
-
-The source datasets are located in the `data/` directory.
-
-## Visualizations
-
-Tableau was used to create visualizations based on the retail warehouse data.
-
-The dashboards help present information in a more accessible format, making it easier to identify patterns and understand retail performance.
-
-The project includes the following visualizations:
-
-### Customer Demographics and Profit
-
-Examines profitability across customer demographics and loyalty tiers. This visualization helps identify customer groups that contribute to business profitability.
-
-### Profit and Discounts by Location
-
-Compares profit and discount amounts across retail locations. This visualization helps evaluate differences in store performance and discount activity.
-
-### Restocking and Inventory by Location
-
-Displays inventory quantities and restocking activity across different stores. This visualization helps monitor stock availability and compare inventory management between locations.
-
-Dashboard screenshots are included in the `dashboards/` directory.
-
-The Tableau workbook is located in:
+The Tableau workbook is located at:
 
 ```text
-data/class activity.twb
+Phase4_Analytics_Cloud/Analytics_Dashboard/tableau_visualization.twb
 ```
 
-It can be opened using Tableau Desktop. Depending on the local environment, its data connections may need to be reconfigured.
+The project contains three dashboard visualizations.
 
-## Cloud Deployment and Loading
+### Vehicle Revenue by Customer Age
 
-The proposed cloud deployment uses **NeonDB**, a serverless PostgreSQL platform.
+<escape>Compare vehicle revenue by age.png</escape>
 
-The PostgreSQL warehouse schema and tables can be hosted on NeonDB, allowing authorized team members to access the database remotely without maintaining a locally hosted database server.
+This visualization compares vehicle revenue across customer age groups. It helps identify differences in rental revenue associated with customer demographics and can support customer targeting and marketing decisions.
 
-The existing PostgreSQL schema and Python ETL script can be used with NeonDB because the ETL process uses a PostgreSQL connection through the `DATABASE_URL` environment variable.
+### Transactions by Location and Day
 
-### Cloud Deployment Steps
+<escape>Number of transaction by location by day.png</escape>
 
-1. Create a PostgreSQL project using NeonDB.
-2. Create or select a database for the retail warehouse.
-3. Retrieve the database connection details from the NeonDB dashboard.
-4. Configure the `DATABASE_URL` environment variable using the cloud database connection details.
-5. Connect to the cloud database through pgAdmin or another PostgreSQL client.
-6. Execute `sql/retail_warehouse_schema.sql` against the cloud database to create the warehouse tables.
-7. Configure the ETL script to use the cloud database connection.
-8. Run the ETL script:
+This visualization examines transaction activity across locations and days. It helps identify differences in rental demand and can support decisions about vehicle availability and location-level operations.
 
-```bash
-python etl/load_retail_data.py
-```
+### Total Revenue by Trip Length
 
-9. Verify that the dimension and fact tables contain the expected records.
-10. Connect Tableau to the cloud PostgreSQL database to access the warehouse for visualization.
+<escape>Total Revenue by Trip Lenght.png</escape>
 
-This approach allows the same warehouse schema and ETL implementation to operate against either a local PostgreSQL server or a cloud-hosted PostgreSQL database.
+This visualization compares total revenue across trip lengths. It helps identify which rental durations contribute most to revenue and can support rental pricing and service decisions.
 
-**Note:** NeonDB is the proposed deployment environment. The deployment steps describe how the existing warehouse could be hosted in the cloud.
+The dashboard screenshots are stored in the `Analytics_Dashboard/` directory.
 
-## Security Considerations
+## 7. Cloud Deployment
 
-The proposed deployment includes several security measures:
+NeonDB is used as the cloud PostgreSQL platform for the DriveEase database.
 
-- **Access Control:** Database permissions would be assigned according to user roles and responsibilities, ensuring that only authorized users can access the warehouse.
-- **Encryption in Transit:** Database connections would use SSL/TLS encryption to protect information during transmission.
-- **Encryption at Rest:** Stored database information would be protected through storage encryption.
-- **Backups:** Regular backups would help protect against accidental deletion, data loss, and system failures.
-- **Credential Protection:** Database passwords and connection strings must be supplied through environment variables and must never be committed to GitHub.
+The cloud deployment allows the database to be accessed remotely without requiring every team member to host a separate local database instance.
 
-## Repository Contents
+Database connectivity is configured through PostgreSQL connection credentials.
 
-The repository contains the following project resources:
+The cloud deployment evidence is stored in:
 
 ```text
-advdb-activity4-4/
-│
-├── dashboards/
-│   └── Dashboard screenshots
-│
-├── data/
-│   ├── customers.csv
-│   ├── inventory.csv
-│   ├── products.csv
-│   ├── sales.csv
-│   ├── stores.csv
-│   ├── suppliers.csv
-│   └── class activity.twb
-│
-├── etl/
-│   └── load_retail_data.py
-│
-├── report/
-│   └── Technical report PDF
-│
-├── sql/
-│   └── retail_warehouse_schema.sql
-│
-├── README.md
-└── Table relationships.png
+Phase4_Analytics_Cloud/Cloud_Deployment/
 ```
 
-## Team Contributions
+### Database Row Count Checks
+
+The project includes the following SQL script:
+
+```text
+Cloud_Deployment/count_rows.sql
+```
+
+It queries PostgreSQL's table statistics to display estimated row counts for user tables.
+
+**Note:** The query uses `pg_stat_user_tables.n_live_tup`, which provides estimated counts rather than guaranteed exact row counts. Exact counts can instead be obtained using `COUNT(*)` queries.
+
+### Cloud Database Testing
+
+The project includes:
+
+```text
+Cloud_Deployment/break_table.sql
+```
+
+This script modifies the location table with test values to simulate corrupted data.
+
+The cloud deployment evidence includes screenshots showing database states before and after the test, along with restore-related evidence.
+
+## 8. Backup and Restore Process
+
+A database backup and restore process was performed to demonstrate recovery after data corruption.
+
+The backup and supporting evidence are stored in:
+
+```text
+Cloud_Deployment/Backup/
+Cloud_Deployment/Evidence/
+```
+
+The recovery process involved:
+
+1. Creating a backup of the cloud database using pgAdmin.
+2. Recording the original database state.
+3. Modifying the location table using the provided test SQL script.
+4. Verifying that the database contained the test data.
+5. Restoring the database from the backup.
+6. Checking that the original data was recovered.
+
+The evidence directory contains screenshots documenting the database state and restore process.
+
+The original and restored database states should be compared using the same verification queries to confirm recovery.
+
+## 9. Security Considerations
+
+The project considers the following database security practices:
+
+- **Access Control:** Database access should be restricted to authorized users.
+- **Credential Protection:** Passwords and connection details should be stored securely and excluded from the GitHub repository.
+- **Encryption in Transit:** Secure connections should be used when communicating with the cloud database.
+- **Backups:** Database backups should be maintained to support recovery from accidental data modification or loss.
+- **Recovery Testing:** Restoring backups and verifying recovered data helps demonstrate that backups are usable.
+
+## 10. Team Contributions
 
 | Team Member | Contribution |
 |---|---|
 | Saihaj Mann | Tableau visualization and dashboard development |
-| Vivek Patel | Data warehouse schema design and ETL |
+| Vivek Patel | Database schema and ETL development |
 | Nathan Woyessa | GitHub repository creation and organization |
 | Kyle Ince | Documentation and technical report |
 
-## AI Disclosure
+## 11. AI Disclosure
 
-ChatGPT (OpenAI) was used exclusively to assist with drafting and organizing the README.md documentation. The information was based on the group's existing project files and technical report.
+ChatGPT (OpenAI) was used exclusively to assist with drafting and organizing the README documentation. The README content was based on the existing project files and assignment requirements.
 
-The database schema, ETL implementation, datasets, Tableau visualizations, and business analysis were completed by the group members. AI assistance was limited to README documentation.
+The database implementation, ETL code, visualizations, cloud database work, and backup and restore activities were completed by the project group.
 
 ---
 
+**Assignment:** Assignment 4 – Analytics and Cloud Deployment  
 **Course:** DBAD-4000-BSA – Advanced Database  
 **Institution:** Southern Alberta Institute of Technology (SAIT)  
 **Semester:** Fall 2026  
