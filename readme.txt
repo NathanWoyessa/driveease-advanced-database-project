@@ -1,1 +1,0 @@
-In PGadmin, had to click on the clean before store option, as many tables still had primary keys set
